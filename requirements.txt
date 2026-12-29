@@ -1,0 +1,14 @@
+# Core ML & CUDA (Install torch separately for local RTX 2050 Driver 537.53 / CUDA 12.2):
+#   pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+torch>=2.5.1
+numpy>=1.26,<2.0
+pandas>=2.2
+pyarrow>=16.0,<21.0
+scikit-learn>=1.5
+xgboost>=2.1
+pyyaml>=6.0
+orjson>=3.10
+requests>=2.31
+matplotlib>=3.8
+tqdm>=4.66
+pytest>=8.0

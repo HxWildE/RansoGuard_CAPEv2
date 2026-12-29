@@ -1,0 +1,59 @@
+# Checkpoint 1-3 Fast Local Prototype Configuration (MalBehavD-V1)
+# Hardware Target: Acer Aspire 7 A715-79G (RTX 2050 4 GB VRAM, 16 GB RAM)
+
+project:
+  name: RansoGuard_CAPEv2
+  stage: prototype_malbehavd
+  seed: 42
+  device: auto          # auto-selects cuda when available, else cpu
+
+data:
+  raw_path: data/raw/MalBehavD-V1-dataset.csv
+  processed_path: data/processed/malbehavd.parquet
+  sample_path: data/sample/malbehavd_sample.parquet
+  sample_rows: 50
+  max_repeat_cap: 2     # Collapse consecutive identical API calls (store raw count in rep_seq)
+  max_seq_len: 150      # MalBehavD-V1 max trace length
+  prefix_lengths: [20, 40, 60, 80, 100, 150]
+  use_time_features: false
+  use_category_features: false
+
+feature_selection:
+  method: tfidf_mi      # Fit STRICTLY inside each training fold (zero leakage!)
+  top_k_apis: 256
+  min_df: 2
+
+cv:
+  strategy: stratified_kfold
+  n_splits: 5
+  shuffle: true
+
+model:
+  rnn_type: gru         # gru (BiGRU) or lstm (BiLSTM)
+  embed_dim: 64
+  hidden_dim: 128
+  num_layers: 2
+  bidirectional: true
+  dropout: 0.3
+  attention: masked_self_attention
+
+training:
+  batch_size: 64        # Conservative for 4 GB VRAM headroom
+  num_workers: 0        # Safe default on Windows
+  epochs: 30
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  early_stopping_patience: 6
+  amp: true             # Mixed precision on RTX 2050 keeps VRAM well under 1 GB
+  loss: bce_pos_weight  # Auto-computed strictly from train fold class ratio
+
+baseline_xgb:
+  ngram_range: [1, 3]
+  max_features: 5000
+  n_estimators: 300
+  max_depth: 5
+  learning_rate: 0.05
+  subsample: 0.8
+  colsample_bytree: 0.8
+  tree_method: hist

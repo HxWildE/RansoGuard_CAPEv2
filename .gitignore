@@ -1,7 +1,50 @@
-data/raw
+# Python / Virtual Environments
+.venv/
 venv/
-selfNotes
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-notes2.py
-Winmet/*
-src
+# Jupyter
+.ipynb_checkpoints/
+
+# Raw & Processed Datasets (NEVER commit raw/huge data; keep data/sample/)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+!data/sample/
+!data/sample/**
+
+# Archives & Large Artifacts
+*.7z
+*.zip
+*.tar
+*.tar.gz
+*.rar
+
+# Model Checkpoints & Weights
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+*.bin
+outputs/
+checkpoints/
+mlruns/
+
+# OS / IDE / Local Scratch
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
+*.tmp
+.env
