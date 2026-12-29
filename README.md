@@ -44,6 +44,7 @@ pytest -v
 ```
 
 ## Documentation
+- **Deep Learning Library (Novice → Mid-Level ML, CP 0–1):** [learning/README.md](learning/README.md)
 - Tutorial 00 (Blueprint & Hardware): [docs/tutorials/00_project_blueprint_and_hardware_strategy.md](docs/tutorials/00_project_blueprint_and_hardware_strategy.md)
 - Tutorial 01 (Schema & Sensitive APIs): [docs/tutorials/01_data_contract_and_sensitive_apis.md](docs/tutorials/01_data_contract_and_sensitive_apis.md)
 - Experiment Changelog: [findings/CHANGELOG_EXPERIMENTS.md](findings/CHANGELOG_EXPERIMENTS.md)
