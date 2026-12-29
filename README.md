@@ -13,7 +13,7 @@ Early (pre-attack) ransomware detection system modeled on **RansoGuard** (Cen et
 | Checkpoint | Stage | Dataset | Split | Model | Accuracy | Recall | Precision | F1 | PR-AUC | FPR@95%Rec | Status |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | CP 0 | Repo Bootstrap & Env Audit | — | — | Hardware/CUDA check | — | — | — | — | — | — | Done |
-| CP 1 | Schema & Sensitive APIs | MalBehavD-V1 | — | Data Pipeline | — | — | — | — | — | — | Pending |
+| CP 1 | Schema & Sensitive APIs | MalBehavD-V1 (`2,543` rows) | Fold-0 Train | Data Pipeline | — | — | — | — | — | — | Done |
 | CP 2 | Prototype Benchmark | MalBehavD-V1 | Stratified 5-Fold | BiGRU / XGB N-gram | — | — | — | — | — | — | Pending |
 | CP 3 | Prefix Sweep & Kaggle ETL | MalBehavD-V1 | Prefix `L=[20..150]` | BiGRU + Robustness | — | — | — | — | — | — | Pending |
 | CP 4 | WinMET Pre-Attack Audit | WinMET-Lite | Family-Disjoint | Slicing & Splits | — | — | — | — | — | — | Pending |
@@ -44,9 +44,11 @@ pytest -v
 ```
 
 ## Documentation
-- Blueprint & Hardware Strategy: [docs/tutorials/00_project_blueprint_and_hardware_strategy.md](docs/tutorials/00_project_blueprint_and_hardware_strategy.md)
+- Tutorial 00 (Blueprint & Hardware): [docs/tutorials/00_project_blueprint_and_hardware_strategy.md](docs/tutorials/00_project_blueprint_and_hardware_strategy.md)
+- Tutorial 01 (Schema & Sensitive APIs): [docs/tutorials/01_data_contract_and_sensitive_apis.md](docs/tutorials/01_data_contract_and_sensitive_apis.md)
 - Experiment Changelog: [findings/CHANGELOG_EXPERIMENTS.md](findings/CHANGELOG_EXPERIMENTS.md)
 - Environment Audit (CP 0): [findings/cp0_env_baseline.md](findings/cp0_env_baseline.md)
+- MalBehavD-V1 Audit (CP 1): [findings/cp1_malbehavd_audit.md](findings/cp1_malbehavd_audit.md)
 
 ## Citations & License
 - RansoGuard methodology inspired by Cen et al., *Computers & Security* (2025).
