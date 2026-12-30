@@ -271,6 +271,59 @@ def write_parquet_rows(rows: list[dict[str, Any]], out_path: Path) -> None:
     pq.write_table(table, out_path, compression="zstd")
 
 
+def extract_batch_and_parse(
+    archive_path: Path,
+    members: list[str],
+    manifest: dict[str, tuple[str, int]],
+    batch_dir: Path,
+    password: str,
+    max_repeat_cap: int,
+    max_calls: int,
+) -> tuple[list[dict[str, Any]], int]:
+    """Extract one small batch of matched JSONs, parse in RAM, and wipe immediately.
+
+    Avoids O(N^2) solid-.7z decompression while keeping peak scratch disk tiny.
+    """
+    batch_dir.mkdir(parents=True, exist_ok=True)
+    listfile = batch_dir / "_batch_list.txt"
+    listfile.write_text("\n".join(members), encoding="utf-8")
+
+    parsed_rows: list[dict[str, Any]] = []
+    corrupt = 0
+    try:
+        cmd = ["7z", "e", "-y", f"-p{password}", f"-o{batch_dir}", str(archive_path), f"@{listfile}"]
+        subprocess.run(cmd, check=False, capture_output=True)
+        for member in members:
+            fname = member.replace("\\", "/").split("/")[-1]
+            fpath = batch_dir / fname
+            if not fpath.exists():
+                corrupt += 1
+                continue
+            try:
+                raw = fpath.read_bytes()
+            finally:
+                # Immediately delete extracted JSON to keep disk near zero
+                if fpath.exists():
+                    fpath.unlink()
+            sid = member_to_sample_id(member)
+            fam, lbl = manifest[sid]
+            row = parse_cape_report_bytes(
+                raw,
+                sample_id=sid,
+                family=fam,
+                label=lbl,
+                max_repeat_cap=max_repeat_cap,
+                max_calls=max_calls,
+            )
+            if row is None:
+                corrupt += 1
+            else:
+                parsed_rows.append(row)
+    finally:
+        shutil.rmtree(batch_dir, ignore_errors=True)
+    return parsed_rows, corrupt
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Crush one WinMET .7z volume to Parquet.")
     parser.add_argument("--volume", type=int, required=True, choices=[1, 2, 3, 4, 5])
@@ -279,7 +332,9 @@ def main() -> None:
     parser.add_argument("--tmp-dir", type=Path, default=Path("/tmp/winmet_stream"))
     parser.add_argument("--max-repeat-cap", type=int, default=2)
     parser.add_argument("--max-calls", type=int, default=2000)
+    parser.add_argument("--batch-size", type=int, default=200, help="Matched reports per 7z pass (0 = pipe 1-by-1 via -so).")
     parser.add_argument("--dry-run", type=int, default=0, help="Process at most N matched reports.")
+    parser.add_argument("--force", action="store_true", help="Re-run even if out-parquet already exists.")
     parser.add_argument("--keep-archive", action="store_true", help="Keep .7z after run (debug only).")
     args = parser.parse_args()
 
@@ -287,6 +342,10 @@ def main() -> None:
         raise RuntimeError("`7z` binary not found. On Kaggle CPU run: !apt-get install -y p7zip-full")
 
     out_path = args.out_parquet or Path(f"winmet_vol{args.volume}.parquet")
+    if out_path.exists() and not args.force and args.dry_run == 0:
+        print(f"[resume] {out_path} already exists ({out_path.stat().st_size / 1024**2:.2f} MiB) — skipping!")
+        return
+
     manifest = load_manifest(args.manifest)
     print(f"[manifest] Loaded {len(manifest):,} labeled sample IDs.")
 
@@ -298,42 +357,52 @@ def main() -> None:
     try:
         members = list_json_members(archive_path)
         print(f"[archive] Volume {args.volume} contains {len(members):,} JSON reports.")
+        matched = [m for m in members if member_to_sample_id(m) in manifest]
+        skipped_unlabeled = len(members) - len(matched)
+        if args.dry_run > 0:
+            matched = matched[: args.dry_run]
+        print(f"[archive] Matched {len(matched):,} labeled reports (skipped {skipped_unlabeled:,} unlabeled).")
+
         t0 = time.perf_counter()
-
-        for idx, member in enumerate(members, start=1):
-            sid = member_to_sample_id(member)
-            if sid not in manifest:
-                skipped_unlabeled += 1
-                continue
-            fam, lbl = manifest[sid]
-            try:
-                raw = stream_member_bytes(archive_path, member)
-            except subprocess.CalledProcessError:
-                skipped_corrupt += 1
-                continue
-
-            parsed = parse_cape_report_bytes(
-                raw,
-                sample_id=sid,
-                family=fam,
-                label=lbl,
-                max_repeat_cap=args.max_repeat_cap,
-                max_calls=args.max_calls,
-            )
-            if parsed is None:
-                skipped_corrupt += 1
-                continue
-
-            rows.append(parsed)
-            if len(rows) % 250 == 0:
-                print(
-                    f"  [progress] scanned={idx:,}/{len(members):,} | kept={len(rows):,} "
-                    f"| skipped_unlab={skipped_unlabeled:,} | corrupt={skipped_corrupt:,} "
-                    f"| elapsed={time.perf_counter() - t0:.1f}s"
+        if args.batch_size <= 0:
+            # Strict pure-RAM pipe mode (1 file per call via 7z e -so)
+            for idx, member in enumerate(matched, start=1):
+                sid = member_to_sample_id(member)
+                fam, lbl = manifest[sid]
+                try:
+                    raw = stream_member_bytes(archive_path, member)
+                except subprocess.CalledProcessError:
+                    skipped_corrupt += 1
+                    continue
+                parsed = parse_cape_report_bytes(
+                    raw, sample_id=sid, family=fam, label=lbl,
+                    max_repeat_cap=args.max_repeat_cap, max_calls=args.max_calls,
                 )
-            if args.dry_run > 0 and len(rows) >= args.dry_run:
-                print(f"[dry-run] Reached limit of {args.dry_run} reports; stopping early.")
-                break
+                if parsed is None:
+                    skipped_corrupt += 1
+                else:
+                    rows.append(parsed)
+                if idx % 100 == 0 or idx == len(matched):
+                    print(
+                        f"  [progress] {idx:,}/{len(matched):,} | kept={len(rows):,} "
+                        f"| corrupt={skipped_corrupt:,} | elapsed={time.perf_counter() - t0:.1f}s"
+                    )
+        else:
+            # Fast single-pass batched mode: tiny temp dir wiped after every batch
+            batch_dir = args.tmp_dir / f"batch_vol{args.volume}"
+            for start in range(0, len(matched), args.batch_size):
+                chunk = matched[start : start + args.batch_size]
+                chunk_rows, chunk_bad = extract_batch_and_parse(
+                    archive_path, chunk, manifest, batch_dir,
+                    ARCHIVE_PASSWORD, args.max_repeat_cap, args.max_calls,
+                )
+                rows.extend(chunk_rows)
+                skipped_corrupt += chunk_bad
+                done = min(start + len(chunk), len(matched))
+                print(
+                    f"  [progress] {done:,}/{len(matched):,} | kept={len(rows):,} "
+                    f"| corrupt={skipped_corrupt:,} | elapsed={time.perf_counter() - t0:.1f}s"
+                )
 
         if not rows:
             raise RuntimeError("No valid reports parsed! Check manifest ID normalization.")
