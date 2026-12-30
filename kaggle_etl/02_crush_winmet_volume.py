@@ -59,7 +59,10 @@ def parse_timestamp_seconds(val: Any) -> float | None:
             return datetime.strptime(text, fmt).timestamp()
         except ValueError:
             continue
-    return None
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
 
 
 def collapse_repeats(
@@ -287,6 +290,32 @@ def write_parquet_rows(rows: list[dict[str, Any]], out_path: Path) -> None:
     pq.write_table(table, out_path, compression="zstd")
 
 
+def describe_cape_sample(raw_bytes: bytes) -> str:
+    """Return a concise diagnostic preview of one raw CAPEv2 report's JSON schema."""
+    try:
+        doc = orjson.loads(raw_bytes)
+    except Exception as exc:
+        return f"invalid JSON ({exc})"
+    if not isinstance(doc, dict):
+        return f"root type={type(doc).__name__}"
+    beh = doc.get("behavior")
+    beh_keys = list(beh.keys())[:10] if isinstance(beh, dict) else type(beh).__name__
+    procs = beh.get("processes") if isinstance(beh, dict) else None
+    proc_keys = None
+    call_sample = None
+    if isinstance(procs, list) and procs and isinstance(procs[0], dict):
+        proc_keys = list(procs[0].keys())[:10]
+        calls = procs[0].get("calls")
+        if isinstance(calls, list) and calls:
+            c0 = calls[0]
+            if isinstance(c0, dict):
+                call_sample = {k: str(v)[:40] for k, v in list(c0.items())[:8]}
+    return (
+        f"top_keys={list(doc.keys())[:10]} | behavior_keys={beh_keys} "
+        f"| proc0_keys={proc_keys} | call0={call_sample}"
+    )
+
+
 def extract_batch_and_parse(
     archive_path: Path,
     members: list[str],
@@ -295,7 +324,8 @@ def extract_batch_and_parse(
     password: str,
     max_repeat_cap: int,
     max_calls: int,
-) -> tuple[list[dict[str, Any]], int]:
+    log_first_schema: bool = False,
+) -> tuple[list[dict[str, Any]], int, str | None]:
     """Extract one small batch of matched JSONs, parse in RAM, and wipe immediately.
 
     Avoids O(N^2) solid-.7z decompression while keeping peak scratch disk tiny.
@@ -306,6 +336,7 @@ def extract_batch_and_parse(
 
     parsed_rows: list[dict[str, Any]] = []
     corrupt = 0
+    schema_preview: str | None = None
     try:
         cmd = ["7z", "e", "-y", f"-p{password}", f"-o{batch_dir}", str(archive_path), f"@{listfile}"]
         subprocess.run(cmd, check=False, capture_output=True)
@@ -321,6 +352,9 @@ def extract_batch_and_parse(
                 # Immediately delete extracted JSON to keep disk near zero
                 if fpath.exists():
                     fpath.unlink()
+            if log_first_schema and schema_preview is None:
+                schema_preview = describe_cape_sample(raw)
+                print(f"[cape-schema] {schema_preview}", flush=True)
             sid = member_to_sample_id(member)
             fam, lbl = manifest[sid]
             row = parse_cape_report_bytes(
@@ -337,7 +371,7 @@ def extract_batch_and_parse(
                 parsed_rows.append(row)
     finally:
         shutil.rmtree(batch_dir, ignore_errors=True)
-    return parsed_rows, corrupt
+    return parsed_rows, corrupt, schema_preview
 
 
 def main() -> None:
@@ -377,6 +411,7 @@ def main() -> None:
     try:
         members = list_json_members(archive_path)
         print(f"[archive] Volume {args.volume} contains {len(members):,} JSON reports.", flush=True)
+        print(f"[archive] Sample member paths: {members[:3]}", flush=True)
         matched = [m for m in members if member_to_sample_id(m) in manifest]
         skipped_unlabeled = len(members) - len(matched)
         if args.dry_run > 0:
@@ -410,12 +445,16 @@ def main() -> None:
         else:
             # Fast single-pass batched mode: tiny temp dir wiped after every batch
             batch_dir = args.tmp_dir / f"batch_vol{args.volume}"
+            logged_schema = False
             for start in range(0, len(matched), args.batch_size):
                 chunk = matched[start : start + args.batch_size]
-                chunk_rows, chunk_bad = extract_batch_and_parse(
+                chunk_rows, chunk_bad, preview = extract_batch_and_parse(
                     archive_path, chunk, manifest, batch_dir,
                     ARCHIVE_PASSWORD, args.max_repeat_cap, args.max_calls,
+                    log_first_schema=not logged_schema,
                 )
+                if preview is not None:
+                    logged_schema = True
                 rows.extend(chunk_rows)
                 skipped_corrupt += chunk_bad
                 done = min(start + len(chunk), len(matched))
@@ -424,6 +463,11 @@ def main() -> None:
                     f"| corrupt={skipped_corrupt:,} | elapsed={time.perf_counter() - t0:.1f}s",
                     flush=True,
                 )
+                # Fail fast after first batch if 0 reports parsed!
+                if start == 0 and len(rows) == 0:
+                    raise RuntimeError(
+                        f"First batch yielded 0 valid reports! Schema preview: {preview}"
+                    )
 
         if not rows:
             raise RuntimeError("No valid reports parsed! Check manifest ID normalization.")
