@@ -17,7 +17,7 @@ Early (pre-attack) ransomware detection system modeled on **RansoGuard** (Cen et
 | CP 2 | Prototype Benchmark | MalBehavD-V1 (`2,543` full) | Stratified 5-Fold | BiGRU + Masked Attn | `0.9630` | `0.9550` | `0.9705` | `0.9626` | `0.9907` | `0.0306` | Done |
 | CP 2 | Prototype Baseline | MalBehavD-V1 (`2,543` full) | Stratified 5-Fold | XGBoost 1–3 N-gram | `0.9622` | `0.9534` | `0.9704` | `0.9618` | `0.9912` | `0.0416` | Done |
 | CP 2 | Dedup-Seq Sensitivity | MalBehavD-V1 (`1,593` uniq) | Stratified 5-Fold | BiGRU / XGB N-gram | `0.9253` / `0.9403` | `0.8417` / `0.8670` | `0.9028` / `0.9278` | `0.8701` / `0.8962` | `0.9457` / `0.9554` | `0.3005` / `0.2244` | Done |
-| CP 3 | Prefix Sweep & Kaggle ETL | MalBehavD-V1 | Prefix `L=[20..150]` | BiGRU + Robustness | — | — | — | — | — | — | Pending |
+| CP 3 | Prefix Sweep & Robustness | MalBehavD-V1 (`2,543`) | Prefix `L=20..150` | BiGRU / XGB N-gram | `L=20`: `0.8891` / `0.8423` | `0.8232` / `0.8524` | — | `0.8802` / `0.8437` | — | `0.2892` / `0.4061` | Done |
 | CP 4 | WinMET Pre-Attack Audit | WinMET-Lite | Family-Disjoint | Slicing & Splits | — | — | — | — | — | — | Pending |
 | CP 5 | Zero-Day Benchmarks | WinMET-Lite | GroupKFold | BiGRU / XGB N-gram | — | — | — | — | — | — | Pending |
 | CP 6 | Time/Cat Fusion & Ensemble | WinMET-Lite | GroupKFold | BiGRU+Time+Cat + XGB | — | — | — | — | — | — | Pending |
@@ -50,10 +50,13 @@ pytest -v
 - Tutorial 00 (Blueprint & Hardware): [docs/tutorials/00_project_blueprint_and_hardware_strategy.md](docs/tutorials/00_project_blueprint_and_hardware_strategy.md)
 - Tutorial 01 (Schema & Sensitive APIs): [docs/tutorials/01_data_contract_and_sensitive_apis.md](docs/tutorials/01_data_contract_and_sensitive_apis.md)
 - Tutorial 02 (BiGRU, Attention & Baselines): [docs/tutorials/02_ransoguard_rnn_attention_and_baselines.md](docs/tutorials/02_ransoguard_rnn_attention_and_baselines.md)
+- Tutorial 03 (Early Detection, Robustness & Kaggle ETL): [docs/tutorials/03_early_detection_leakage_and_robustness.md](docs/tutorials/03_early_detection_leakage_and_robustness.md)
+- Kaggle CPU WinMET ETL Guide: [kaggle_etl/README_KAGGLE_ETL.md](kaggle_etl/README_KAGGLE_ETL.md)
 - Experiment Changelog: [findings/CHANGELOG_EXPERIMENTS.md](findings/CHANGELOG_EXPERIMENTS.md)
 - Environment Audit (CP 0): [findings/cp0_env_baseline.md](findings/cp0_env_baseline.md)
 - MalBehavD-V1 Audit (CP 1): [findings/cp1_malbehavd_audit.md](findings/cp1_malbehavd_audit.md)
 - Prototype Benchmarks (CP 2): [findings/cp2_prototype_benchmarks.md](findings/cp2_prototype_benchmarks.md)
+- Prefix Sweep & Robustness (CP 3): [findings/cp3_prefix_sweep_and_robustness.md](findings/cp3_prefix_sweep_and_robustness.md)
 
 ## Citations & License
 - RansoGuard methodology inspired by Cen et al., *Computers & Security* (2025).
