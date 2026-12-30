@@ -147,12 +147,27 @@ def test_kaggle_etl_mock_capev2_json_parser() -> None:
 
 
 def test_kaggle_etl_manifest_label_classifier() -> None:
-    """Validate 01_build_winmet_manifest.py label normalization and noise filtering."""
+    """Validate 01_build_winmet_manifest.py on the real WinMET consensus JSON schema."""
     mod = _load_module("build_manifest", "kaggle_etl/01_build_winmet_manifest.py")
-    assert mod.classify_label_and_family("ransom.lockbit") == (1, "lockbit")
-    assert mod.classify_label_and_family({"family": "WannaCry"}) == (1, "wannacry")
-    assert mod.classify_label_and_family("benign") == (0, "benign")
-    assert mod.classify_label_and_family("emotet") == (0, "emotet")
-    assert mod.classify_label_and_family("SINGLETON:generic") is None
-    assert mod.classify_label_and_family("unknown") is None
-    assert mod.classify_label_and_family("") is None
+    sample_consensus = {
+        "reports_avclass_no_consensus": 1846,
+        "reports_cape_no_consensus": 7256,
+        "reports_both_no_consensus": 1241,
+        "AAA111": {"avclass": "Lockbit", "cape": "Lockbit"},
+        "bbb222": {"avclass": "(n/a)", "cape": "Stop"},
+        "ccc333": {"avclass": "Snakelogger", "cape": "Snakelogger"},
+        "ddd444": {"avclass": "Agenttesla", "cape": "(n/a)"},
+        "eee555": {"avclass": "(n/a)", "cape": "(n/a)"},
+    }
+    rows, stats = mod.build_manifest_from_consensus(sample_consensus)
+    by_id = {r["sample_id"]: (r["label"], r["family"]) for r in rows}
+    assert by_id["aaa111"] == (1, "lockbit")
+    assert by_id["bbb222"] == (1, "stop")
+    # Critical false-positive guards!
+    assert by_id["ccc333"] == (0, "snakelogger")
+    assert by_id["ddd444"] == (0, "agenttesla")
+    assert "eee555" not in by_id
+    assert stats["skipped_metadata_keys"] == 3
+    assert stats["dropped_both_na"] == 1
+    assert stats["kept_label_1"] == 2
+    assert stats["kept_label_0"] == 2

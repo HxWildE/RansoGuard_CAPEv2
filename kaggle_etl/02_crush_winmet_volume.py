@@ -202,27 +202,42 @@ def load_manifest(manifest_path: Path) -> dict[str, tuple[str, int]]:
     lookup: dict[str, tuple[str, int]] = {}
     with manifest_path.open("r", encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            sid = row["sample_id"].strip()
-            lookup[sid] = (row["family"].strip(), int(row["label"]))
+            sid = row["sample_id"].strip().lower()
+            if sid:
+                lookup[sid] = (row["family"].strip(), int(row["label"]))
     return lookup
 
 
 def download_volume(volume: int, tmp_dir: Path) -> Path:
-    """Download one WinMET .7z volume into /tmp/."""
+    """Download one WinMET .7z volume into /tmp/ with live progress logs."""
     fname = f"WinMET_volume_{volume}.7z"
     url = f"https://zenodo.org/api/records/{ZENODO_RECORD}/files/{fname}/content"
     dst = tmp_dir / fname
     tmp_dir.mkdir(parents=True, exist_ok=True)
-    print(f"[download] Streaming {url} -> {dst} ...")
+    print(f"[download] Streaming {url} -> {dst} ...", flush=True)
     t0 = time.perf_counter()
+    bytes_done = 0
+    next_report_mb = 250.0
     with requests.get(url, stream=True, timeout=300) as r:
         r.raise_for_status()
+        total_mb = int(r.headers.get("Content-Length", 0)) / (1024**2)
         with dst.open("wb") as f:
             for chunk in r.iter_content(chunk_size=4 * 1024 * 1024):
                 if chunk:
                     f.write(chunk)
+                    bytes_done += len(chunk)
+                    mb_now = bytes_done / (1024**2)
+                    if mb_now >= next_report_mb:
+                        elapsed = max(time.perf_counter() - t0, 1e-3)
+                        speed = mb_now / elapsed
+                        print(
+                            f"  [download] {mb_now:.0f}/{total_mb:.0f} MiB "
+                            f"({speed:.2f} MiB/s, elapsed {elapsed/60:.1f} min)",
+                            flush=True,
+                        )
+                        next_report_mb += 250.0
     mb = dst.stat().st_size / (1024**2)
-    print(f"[download] Done: {mb:.1f} MiB in {time.perf_counter() - t0:.1f}s")
+    print(f"[download] Done: {mb:.1f} MiB in {(time.perf_counter() - t0)/60:.1f} min", flush=True)
     return dst
 
 
@@ -252,7 +267,8 @@ def stream_member_bytes(
 
 def member_to_sample_id(member_path: str) -> str:
     name = member_path.replace("\\", "/").split("/")[-1]
-    return name[:-5] if name.lower().endswith(".json") else name
+    sid = name[:-5] if name.lower().endswith(".json") else name
+    return sid.strip().lower()
 
 
 def write_parquet_rows(rows: list[dict[str, Any]], out_path: Path) -> None:
@@ -347,7 +363,11 @@ def main() -> None:
         return
 
     manifest = load_manifest(args.manifest)
-    print(f"[manifest] Loaded {len(manifest):,} labeled sample IDs.")
+    if not manifest:
+        raise RuntimeError(
+            f"Manifest {args.manifest} has 0 labeled sample IDs! Refusing to download archive."
+        )
+    print(f"[manifest] Loaded {len(manifest):,} labeled sample IDs.", flush=True)
 
     archive_path = download_volume(args.volume, args.tmp_dir)
     rows: list[dict[str, Any]] = []
@@ -356,12 +376,12 @@ def main() -> None:
 
     try:
         members = list_json_members(archive_path)
-        print(f"[archive] Volume {args.volume} contains {len(members):,} JSON reports.")
+        print(f"[archive] Volume {args.volume} contains {len(members):,} JSON reports.", flush=True)
         matched = [m for m in members if member_to_sample_id(m) in manifest]
         skipped_unlabeled = len(members) - len(matched)
         if args.dry_run > 0:
             matched = matched[: args.dry_run]
-        print(f"[archive] Matched {len(matched):,} labeled reports (skipped {skipped_unlabeled:,} unlabeled).")
+        print(f"[archive] Matched {len(matched):,} labeled reports (skipped {skipped_unlabeled:,} unlabeled).", flush=True)
 
         t0 = time.perf_counter()
         if args.batch_size <= 0:
@@ -401,7 +421,8 @@ def main() -> None:
                 done = min(start + len(chunk), len(matched))
                 print(
                     f"  [progress] {done:,}/{len(matched):,} | kept={len(rows):,} "
-                    f"| corrupt={skipped_corrupt:,} | elapsed={time.perf_counter() - t0:.1f}s"
+                    f"| corrupt={skipped_corrupt:,} | elapsed={time.perf_counter() - t0:.1f}s",
+                    flush=True,
                 )
 
         if not rows:

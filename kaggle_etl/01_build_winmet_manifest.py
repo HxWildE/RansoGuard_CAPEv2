@@ -1,10 +1,20 @@
-"""Kaggle CPU Step 1: Build clean WinMET manifest CSV from the 3 tiny Zenodo label JSONs.
+"""Kaggle CPU Step 1: Build clean WinMET manifest CSV from Zenodo consensus JSON.
 
-Run on Kaggle CPU (Accelerator: None, Internet: ON) — uses ~56 MiB total download,
-0 GPU quota! Downloads directly from Zenodo record 16414116 (no login required).
+Run on Kaggle CPU (Accelerator: None, Internet: ON) — downloads ONLY the 4.12 MiB
+``reports_consensus_label.json`` from Zenodo record 16414116 (no login required,
+0 GPU quota!).
+
+Verified real schema of ``reports_consensus_label.json``:
+    {
+      "reports_avclass_no_consensus": 1846,
+      "reports_cape_no_consensus": 7256,
+      "reports_both_no_consensus": 1241,
+      "<sha256_hex>": {"avclass": "Agenttesla", "cape": "Barys"},
+      ...
+    }
 
 Exports:
-    winmet_manifest.csv  (columns: sample_id, family, label, source, raw_label)
+    winmet_manifest.csv  (columns: sample_id, family, label, avclass, cape)
 """
 
 from __future__ import annotations
@@ -12,7 +22,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -20,54 +29,61 @@ from typing import Any
 import requests
 
 ZENODO_RECORD = "16414116"
-LABEL_FILES: dict[str, str] = {
-    "reports_consensus_label.json": (
-        f"https://zenodo.org/api/records/{ZENODO_RECORD}/files/reports_consensus_label.json/content"
-    ),
-    "avclass_report_to_label_mapping.json": (
-        f"https://zenodo.org/api/records/{ZENODO_RECORD}/files/avclass_report_to_label_mapping.json/content"
-    ),
-    "cape_report_to_label_mapping.json": (
-        f"https://zenodo.org/api/records/{ZENODO_RECORD}/files/cape_report_to_label_mapping.json/content"
-    ),
-}
+CONSENSUS_URL = (
+    f"https://zenodo.org/api/records/{ZENODO_RECORD}/files/reports_consensus_label.json/content"
+)
 
-# Known benign / generic noise labels to drop when building clean family labels
-GENERIC_NOISE = {
-    "",
-    "none",
-    "null",
-    "unknown",
-    "unlabeled",
-    "unlabelled",
-    "generic",
-    "malware",
-    "malicious",
-    "suspicious",
-    "singleton",
-    "gen",
-    "agent",
-    "trojan",
-    "heuristic",
-    "heur",
-    "packed",
-    "injector",
-    "dropper",
-    "downloader",
-    "variant",
-}
+INVALID_LABELS = {"", "(n/a)", "n/a", "none", "null", "unknown", "generic", "unlabeled"}
 
-BENIGN_LABELS = {"benign", "goodware", "clean", "legitimate", "whitelisted", "normal"}
-
-# Curated keywords/aliases identifying ransomware families in WinMET / AVClass / CAPEv2
-RANSOMWARE_KEYWORDS = (
-    "ransom",
+# Exact verified ransomware family allowlist (avoids substring false positives like
+# "Agenttesla", "Snakelogger", "Snake", "Sagent", "Cryxos", "Crypterx", "Cryptoload"!)
+EXACT_RANSOMWARE_FAMILIES = {
+    "stop",
+    "stopcrypt",
+    "djvu",
+    "virlock",
     "lockbit",
+    "wannacry",
+    "wannacryptor",
+    "gandcrab",
+    "petya",
+    "notpetya",
+    "badrabbit",
+    "polyransom",
+    "phobos",
+    "dharma",
+    "crysis",
+    "cryptolocker",
+    "cryptowall",
+    "teslacrypt",
+    "cerber",
+    "locky",
+    "avaddon",
+    "babuk",
+    "blackmatter",
+    "hive",
+    "hivecrypt",
+    "mallox",
+    "medusalocker",
+    "rhysida",
+    "ransomx",
+    "ransomware",
+    "thanos",
+    "magniber",
+    "spora",
+    "xorist",
+    "lokilocker",
+    "cmlocker",
+    "lockcrypt",
+    "hydracrypt",
+    "lebanacrypt",
+    "crypren",
+    "dcryptor",
+    "matrix",
+    "shade",
+    "satan",
     "conti",
     "ryuk",
-    "wannacry",
-    "wcry",
-    "wannacrypt",
     "revil",
     "sodinokibi",
     "darkside",
@@ -76,37 +92,15 @@ RANSOMWARE_KEYWORDS = (
     "blackbasta",
     "clop",
     "cl0p",
-    "cerber",
-    "locky",
-    "gandcrab",
     "maze",
-    "dharma",
-    "crysis",
-    "phobos",
-    "stop",
-    "djvu",
     "makop",
-    "medusalocker",
-    "ragnar",
     "egregor",
     "netwalker",
-    "avaddon",
-    "babuk",
-    "hive",
     "royal",
     "akira",
-    "play",
     "bianlian",
     "chaos",
-    "teslacrypt",
-    "cryptolocker",
-    "cryptowall",
-    "petya",
-    "notpetya",
-    "badRabbit",
-    "badrabbit",
     "globeimposter",
-    "magniber",
     "jigsaw",
     "nemty",
     "nefilim",
@@ -115,229 +109,148 @@ RANSOMWARE_KEYWORDS = (
     "mespinoza",
     "snatch",
     "ragnarlocker",
-    "blackmatter",
-    "vice",
-    "vicesociety",
     "noescape",
-    "rhysida",
     "8base",
     "incransom",
-    "mallox",
-    "targetcompany",
     "bitpaymer",
     "doppelpaymer",
     "wastedlocker",
-    "hades",
-    "phoenix",
     "mountlocker",
     "cuba",
-    "avalanche",
-    "lorry",
-    "shade",
-    "matrix",
-    "rapid",
-    "satan",
     "scarab",
     "hermes",
     "sage",
-    "spora",
-    "samas",
     "samsam",
     "zeppelin",
-    "thanos",
-    "ekans",
-    "snake",
-)
+}
 
 
 def normalize_report_id(raw_id: Any) -> str:
-    """Normalize a report key (strip path and .json suffix if present)."""
-    text = str(raw_id).strip()
-    text = text.replace("\\", "/").split("/")[-1]
+    """Normalize report ID (strip directory path and trailing .json)."""
+    text = str(raw_id).strip().replace("\\", "/").split("/")[-1]
     if text.lower().endswith(".json"):
         text = text[:-5]
-    return text.strip()
+    return text.strip().lower()
 
 
-def normalize_family_token(raw_label: Any) -> str:
-    """Extract a lowercase alphanumeric family string from dict/list/string JSON values."""
-    if raw_label is None:
-        return ""
-    if isinstance(raw_label, dict):
-        for key in ("family", "label", "consensus", "name", "malware_family", "class"):
-            if key in raw_label and raw_label[key]:
-                return normalize_family_token(raw_label[key])
-        return ""
-    if isinstance(raw_label, list):
-        for item in raw_label:
-            tok = normalize_family_token(item)
-            if tok and tok not in GENERIC_NOISE:
-                return tok
-        return ""
-    s = str(raw_label).strip().lower()
-    # Strip common AV prefixes/separators like "SINGLETON:xxx" or "ransom.lockbit"
-    s = re.sub(r"^(singleton|fam|family|win32|win64|ransomware|ransom|trojan)[:._/-]+", "", s)
-    s = re.sub(r"[^a-z0-9_]+", "_", s).strip("_")
-    return s
+def clean_label_str(val: Any) -> str:
+    return str(val or "").strip().lower()
 
 
-def classify_label_and_family(raw_label: Any) -> tuple[int, str] | None:
-    """Map a raw WinMET label to ``(binary_label, normalized_family)`` or ``None`` to drop.
+def classify_consensus_entry(entry: dict[str, Any]) -> tuple[int, str, str, str] | None:
+    """Map one ``{"avclass": ..., "cape": ...}`` dict to ``(label, family, av, cape)``.
 
     Returns:
-        - ``(1, family)`` for clear ransomware families.
-        - ``(0, family)`` for benign or clearly labeled non-ransomware families.
-        - ``None`` for unlabeled, empty, or generic/ambiguous noise labels.
+        - ``(1, family, av, cape)`` if either AVClass or CAPEv2 matches the exact
+          verified ransomware allowlist.
+        - ``(0, family, av, cape)`` if at least one valid non-ransomware label exists.
+        - ``None`` if both AVClass and CAPEv2 are missing / ``(n/a)`` / invalid.
     """
-    raw_str = str(raw_label).strip().lower() if raw_label is not None else ""
-    fam = normalize_family_token(raw_label)
+    av = clean_label_str(entry.get("avclass"))
+    cp = clean_label_str(entry.get("cape"))
+    av_ok = av not in INVALID_LABELS
+    cp_ok = cp not in INVALID_LABELS
 
-    if not fam or fam in GENERIC_NOISE:
+    if not av_ok and not cp_ok:
         return None
 
-    if fam in BENIGN_LABELS or raw_str in BENIGN_LABELS:
-        return (0, "benign")
+    # Prefer AVClass if both match ransomware, else whichever matched
+    if av_ok and av in EXACT_RANSOMWARE_FAMILIES:
+        return (1, av, av, cp)
+    if cp_ok and cp in EXACT_RANSOMWARE_FAMILIES:
+        return (1, cp, av, cp)
 
-    # Check both raw string (preserves "ransom.xyz" hint) and normalized family
-    combined = f"{raw_str} {fam}"
-    for kw in RANSOMWARE_KEYWORDS:
-        if kw in combined:
-            return (1, fam)
-
-    # Reject short/noisy numeric-only tokens
-    if fam.isdigit() or len(fam) < 3:
-        return None
-
-    # Otherwise keep as clearly named non-ransomware malware family (label=0)
-    return (0, fam)
+    # Non-ransomware malware family (label=0): prefer AVClass, fallback to CAPEv2
+    fam = av if av_ok else cp
+    return (0, fam, av, cp)
 
 
-def _extract_mapping(payload: Any) -> dict[str, Any]:
-    """Convert either ``{report_id: label}`` dict or list-of-dicts into flat dict."""
-    if isinstance(payload, dict):
-        # Handle single-level {id: label} mappings cleanly
-        return {normalize_report_id(k): v for k, v in payload.items()}
-    if isinstance(payload, list):
-        out: dict[str, Any] = {}
-        for item in payload:
-            if not isinstance(item, dict):
-                continue
-            rid = None
-            for id_key in ("report_id", "id", "sample_id", "filename", "sha256", "name"):
-                if id_key in item:
-                    rid = normalize_report_id(item[id_key])
-                    break
-            if rid:
-                out[rid] = item
-        return out
-    return {}
-
-
-def download_label_jsons(work_dir: Path, force: bool = False) -> dict[str, Path]:
-    """Download the 3 small Zenodo label JSONs (~55.5 MiB total)."""
-    work_dir.mkdir(parents=True, exist_ok=True)
-    paths: dict[str, Path] = {}
-    for fname, url in LABEL_FILES.items():
-        dst = work_dir / fname
-        if dst.exists() and not force:
-            print(f"[download] Using cached {dst} ({dst.stat().st_size / 1024**2:.2f} MiB)")
-        else:
-            print(f"[download] Fetching {fname} ...")
-            with requests.get(url, stream=True, timeout=120) as r:
-                r.raise_for_status()
-                with dst.open("wb") as f:
-                    for chunk in r.iter_content(chunk_size=1024 * 1024):
-                        if chunk:
-                            f.write(chunk)
-            print(f"[download] Saved {dst} ({dst.stat().st_size / 1024**2:.2f} MiB)")
-        paths[fname] = dst
-    return paths
-
-
-def build_manifest(
-    consensus_data: Any,
-    avclass_data: Any,
-    cape_data: Any,
+def build_manifest_from_consensus(
+    consensus_data: dict[str, Any],
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    """Merge label JSONs with precedence: consensus > cape > avclass."""
-    sources = [
-        ("consensus", _extract_mapping(consensus_data)),
-        ("cape", _extract_mapping(cape_data)),
-        ("avclass", _extract_mapping(avclass_data)),
-    ]
-
-    all_ids: set[str] = set()
-    for _, mapping in sources:
-        all_ids.update(mapping.keys())
-
+    """Build clean manifest rows strictly from ``reports_consensus_label.json``."""
     rows: list[dict[str, Any]] = []
     stats: Counter[str] = Counter()
-    stats["total_unique_report_ids"] = len(all_ids)
 
-    for rid in sorted(all_ids):
-        chosen: tuple[int, str, str, str] | None = None
-        for src_name, mapping in sources:
-            if rid not in mapping:
-                continue
-            raw_val = mapping[rid]
-            res = classify_label_and_family(raw_val)
-            if res is not None:
-                lbl, fam = res
-                chosen = (lbl, fam, src_name, str(raw_val)[:120])
-                break
-
-        if chosen is None:
-            stats["dropped_noise_or_unlabeled"] += 1
+    for raw_id, val in consensus_data.items():
+        # Skip integer summary keys: reports_avclass_no_consensus, etc.
+        if not isinstance(val, dict):
+            stats["skipped_metadata_keys"] += 1
             continue
 
-        lbl, fam, src_name, raw_preview = chosen
+        sid = normalize_report_id(raw_id)
+        if not sid:
+            stats["dropped_invalid_id"] += 1
+            continue
+
+        res = classify_consensus_entry(val)
+        if res is None:
+            stats["dropped_both_na"] += 1
+            continue
+
+        lbl, fam, av, cp = res
         rows.append(
             {
-                "sample_id": rid,
+                "sample_id": sid,
                 "family": fam,
                 "label": lbl,
-                "source": src_name,
-                "raw_label": raw_preview,
+                "avclass": av,
+                "cape": cp,
             }
         )
         stats[f"kept_label_{lbl}"] += 1
-        stats[f"source_{src_name}"] += 1
 
+    rows.sort(key=lambda r: str(r["sample_id"]))
+    stats["total_rows"] = len(rows)
     return rows, dict(stats)
 
 
+def download_consensus_json(dst: Path, force: bool = False) -> Path:
+    """Download the 4.12 MiB consensus label JSON from Zenodo 16414116."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.exists() and not force:
+        print(f"[download] Using cached {dst} ({dst.stat().st_size / 1024**2:.2f} MiB)")
+        return dst
+    print("[download] Fetching reports_consensus_label.json (~4.12 MiB) ...")
+    with requests.get(CONSENSUS_URL, stream=True, timeout=120) as r:
+        r.raise_for_status()
+        with dst.open("wb") as f:
+            for chunk in r.iter_content(chunk_size=1024 * 1024):
+                if chunk:
+                    f.write(chunk)
+    print(f"[download] Saved {dst} ({dst.stat().st_size / 1024**2:.2f} MiB)")
+    return dst
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build WinMET manifest CSV from Zenodo JSONs.")
+    parser = argparse.ArgumentParser(description="Build WinMET manifest CSV from Zenodo consensus JSON.")
     parser.add_argument("--work-dir", type=Path, default=Path("/tmp/winmet_labels"))
     parser.add_argument("--out-csv", type=Path, default=Path("winmet_manifest.csv"))
     parser.add_argument("--force-download", action="store_true")
     args = parser.parse_args()
 
-    paths = download_label_jsons(args.work_dir, force=args.force_download)
-    loaded: dict[str, Any] = {}
-    for fname, path in paths.items():
-        data = json.loads(path.read_text(encoding="utf-8"))
-        sample_keys = list(data.keys())[:3] if isinstance(data, dict) else data[:2]
-        print(f"[schema] {fname}: type={type(data).__name__}, len={len(data)}, sample={str(sample_keys)[:180]}")
-        loaded[fname] = data
-
-    rows, stats = build_manifest(
-        loaded["reports_consensus_label.json"],
-        loaded["avclass_report_to_label_mapping.json"],
-        loaded["cape_report_to_label_mapping.json"],
+    json_path = download_consensus_json(
+        args.work_dir / "reports_consensus_label.json", force=args.force_download
     )
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise RuntimeError(f"Expected dict in consensus JSON, got {type(data).__name__}.")
+
+    rows, stats = build_manifest_from_consensus(data)
+    if len(rows) == 0:
+        raise RuntimeError("Manifest produced 0 rows! Aborting before any volume download.")
 
     args.out_csv.parent.mkdir(parents=True, exist_ok=True)
     with args.out_csv.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(
-            f, fieldnames=["sample_id", "family", "label", "source", "raw_label"]
+            f, fieldnames=["sample_id", "family", "label", "avclass", "cape"]
         )
         writer.writeheader()
         writer.writerows(rows)
 
     fam_pos = Counter(r["family"] for r in rows if r["label"] == 1)
     fam_neg = Counter(r["family"] for r in rows if r["label"] == 0)
-    print("\n[done] Stats:", stats)
+    print("[done] Stats:", stats)
     print(f"[done] Unique ransomware families (label=1): {len(fam_pos)} | Top 15: {fam_pos.most_common(15)}")
     print(f"[done] Unique non-ransomware families (label=0): {len(fam_neg)} | Top 10: {fam_neg.most_common(10)}")
     print(f"[done] Wrote {args.out_csv} ({len(rows):,} rows)")
