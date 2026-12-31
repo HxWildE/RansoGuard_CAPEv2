@@ -1,12 +1,12 @@
-# RansoGuard_CAPEv2 — Deep Learning Hub (CP 0 & CP 1 Edition)
+# RansoGuard_CAPEv2 — Deep Learning Hub (CP 0 → CP 3 + WinMET ETL)
 
-Welcome! This folder is a complete, beginner-to-mid-level ML study guide covering **every single concept, engineering decision, bug caught, math formula, and Windows/CUDA detail** from **Checkpoints 0 and 1**.
+Welcome! This folder is a complete, beginner-to-mid-level ML study guide covering **every single concept, engineering decision, bug caught, math formula, real benchmark result, and cloud ETL war story** from **Checkpoints 0 through 3 + WinMET-Lite compression**.
 
 Unlike short project notes, these chapters teach *why* things work from first principles, walk through our **actual code and real numbers**, explain jargon in plain English, and flag the exact mistakes most student ML projects fall into.
 
 ---
 
-## Suggested Reading Order (~60–90 minutes total)
+## Suggested Reading Order
 
 | # | Chapter | What You Will Master | Est. Time |
 | :---: | :--- | :--- | :---: |
@@ -16,7 +16,11 @@ Unlike short project notes, these chapters teach *why* things work from first pr
 | **04** | [04_unified_data_contract_and_parquet.md](04_unified_data_contract_and_parquet.md) | CSV pitfalls vs. Parquet + `zstd`, strict PyArrow schemas, schema alignment invariants, `src/data/schema.py` walkthrough, tracked 50-row CI samples | 10 min |
 | **05** | [05_malbehavd_audit_and_preprocessing_deep_dive.md](05_malbehavd_audit_and_preprocessing_deep_dive.md) | Real EDA surprises (duplicate `sha256`, duplicate `api_seq`, `Unnamed:` cols), length quantiles, lossless repeat collapsing (`rep_seq` + `delta_t_seq`), PyTorch dynamic padding | 15 min |
 | **06** | [06_zero_leakage_tfidf_and_mutual_information.md](06_zero_leakage_tfidf_and_mutual_information.md) | Data leakage deep dive, worked **TF-IDF** math example, **Entropy & Mutual Information** from scratch, Top 25 API interpretation (`IsDebuggerPresent` surprise!), `<PAD>`/`<UNK>` | 18 min |
-| **07** | [07_self_check_quiz_and_tomorrow_prep.md](07_self_check_quiz_and_tomorrow_prep.md) | 12 conceptual + practical self-check questions with hidden answers, 3 tiny hands-on terminal exercises, and preview of Checkpoint 2 | 12 min |
+| **07** | [07_self_check_quiz_and_tomorrow_prep.md](07_self_check_quiz_and_tomorrow_prep.md) | 12 CP 0–1 self-check questions with hidden answers & 3 hands-on terminal exercises | 10 min |
+| **08** | [08_bigru_attention_and_baselines_deep_dive.md](08_bigru_attention_and_baselines_deep_dive.md) | **CP 2:** Embeddings, `pack_padded_sequence`, BiGRU, `float32`-safe `MaskedAdditiveAttention`, `pos_weight` BCE, XGBoost 1–3 n-grams, PR-AUC / `FPR@95%Recall`, dedup-seq clone discovery | 15 min |
+| **09** | [09_early_prefix_robustness_and_replay.md](09_early_prefix_robustness_and_replay.md) | **CP 3:** Early-prefix sweep (`L=20..150`), junk injection vs. `swap_w3` evasion (`4.6×` XGB drop!), streaming `replay.py` + `confirm_steps=2` | 12 min |
+| **10** | [10_winmet_kaggle_etl_and_real_world_debugging.md](10_winmet_kaggle_etl_and_real_world_debugging.md) | **WinMET Cloud ETL:** Crushing **750 GB → `34.38 MiB`**, schema crash fix, catching `Agenttesla`/`Snakelogger` false positives, solid `.7z` `O(N²)` batch fix, `3.03%` imbalance caveat | 15 min |
+| **11** | [11_cp2_cp3_quiz_and_roadmap_to_v1.md](11_cp2_cp3_quiz_and_roadmap_to_v1.md) | 10 new CP 2–3/ETL quiz Q&As + full roadmap from **CP 4 → CP 5 → CP 6 (v1.0!)** | 10 min |
 
 ---
 
@@ -39,13 +43,16 @@ Unlike short project notes, these chapters teach *why* things work from first pr
 
 ---
 
-## Where We Paused (Picking Up Tomorrow)
+## Where We Are Now (Ready for Checkpoint 4!)
 
-- **Last pushed commit:** `df596b4` on `https://github.com/HxWildE/RansoGuard_CAPEv2.git` (`main`)
-- **Tests passing:** `9 passed` (`pytest -v` inside `.venv`)
-- **Data ready locally:** `data/processed/malbehavd.parquet` (`2,543` rows, gitignored) + `data/sample/malbehavd_sample.parquet` (`50` rows, tracked)
-- **Next checkpoint:** **Checkpoint 2** — build `src/models/ransoguard_rnn.py` (BiGRU/BiLSTM + Masked Self-Attention) and `src/models/xgb_ngram.py` (TF-IDF API 1–3 grams + XGBoost), benchmark on Stratified 5-Fold CV (+ optional dedup-sequence sensitivity check).
-- **Recommended prompt tomorrow:** *"Let's start Checkpoint 2 — Option A (BiGRU + Masked Self-Attention vs. Majority & XGBoost N-gram baselines on Stratified 5-Fold CV, plus the dedup-sequence sensitivity check)."*
+- **Last pushed commit:** `3d7659f` on `https://github.com/HxWildE/RansoGuard_CAPEv2.git` (`main`)
+- **Tests passing:** `21 passed` (`pytest -v` inside `.venv`)
+- **Datasets ready locally:**
+  - `data/processed/malbehavd.parquet` (`2,543` rows, `195 KB`, gitignored) + `data/sample/malbehavd_sample.parquet` (`50` rows, tracked)
+  - **`data/processed/winmet_lite.parquet` (`30,603` rows, `34.38 MiB`, exact schema match, gitignored!)**
+- **Finished:** **CP 0 ✅ → CP 1 ✅ → CP 2 ✅ → CP 3 ✅ → Kaggle WinMET ETL ✅**
+- **Next checkpoint:** **Checkpoint 4** — WinMET audit, pre-encryption onset slicing, and balanced **Family-Disjoint (`StratifiedGroupKFold` + unseen-family holdout)** zero-day splits!
+- **Then:** **CP 5** (WinMET zero-day BiGRU vs. XGBoost + Kaggle T4 notebook) → **CP 6** (`log1p(delta_t)` + `category` fusion, calibrated ensemble, family error analysis, `FINAL_REPORT.md` — **v1.0!**)
 
 > [!TIP]
 > **Quick security reminder:** Before pushing or sharing screenshots anywhere, double-check you never paste your Kaggle API token into any repo file, notebook output, or commit. Store it only in `~/.kaggle/kaggle.json` or Kaggle/env secrets.
