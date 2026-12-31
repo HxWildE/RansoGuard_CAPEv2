@@ -1,0 +1,162 @@
+{
+  "dataset": {
+    "rows": 30603,
+    "n_pos": 926,
+    "n_neg": 29677,
+    "pos_rate": 0.0303,
+    "n_pos_families": 38,
+    "n_neg_families": 1132,
+    "total_collapsed_tokens": 50031914,
+    "total_est_raw_tokens": 64867914,
+    "collapse_removed_pct": 22.87,
+    "zero_dt_ratio": 0.9455,
+    "duration_p50_s": 10.08,
+    "duration_p95_s": 140.72,
+    "duration_max_s": 26682826.0,
+    "n_categories": 17,
+    "categories": [
+      "system",
+      "process",
+      "misc",
+      "registry",
+      "filesystem",
+      "threading",
+      "synchronization",
+      "network",
+      "crypto",
+      "device",
+      "__notification__",
+      "windows",
+      "com",
+      "hooking",
+      "services",
+      "script",
+      "browser"
+    ],
+    "len_p5": 159.0,
+    "len_median": 2000.0,
+    "len_p95": 2000.0
+  },
+  "preattack_onset": {
+    "params": {
+      "window_size": 15,
+      "crypto_burst_threshold": 3,
+      "file_burst_threshold": 6
+    },
+    "ransomware_reasons": {
+      "none": 835,
+      "file_mutation_burst": 86,
+      "crypto_burst": 5
+    },
+    "non_ransomware_reasons": {
+      "file_mutation_burst": 10881,
+      "none": 18795,
+      "crypto_burst": 1
+    },
+    "ransomware_onset_quantiles": {
+      "count": 91,
+      "min": 13.0,
+      "p10": 96.0,
+      "p25": 233.0,
+      "median": 441.0,
+      "p75": 849.0,
+      "p95": 1433.0,
+      "max": 1693.0
+    },
+    "non_ransomware_onset_quantiles": {
+      "count": 10882,
+      "min": 6.0,
+      "p10": 134.0,
+      "p25": 134.0,
+      "median": 136.0,
+      "p75": 168.0,
+      "p95": 894.0,
+      "max": 1981.0
+    },
+    "ransomware_onset_lt20": 1,
+    "ransomware_onset_lt50": 3
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "n_val": 6348,
+      "n_pos": 412,
+      "n_neg": 5936,
+      "pos_rate": 0.0649,
+      "n_pos_families": 1,
+      "n_neg_families": 221,
+      "top_pos_families": {
+        "stop": 412
+      }
+    },
+    {
+      "fold": 1,
+      "n_val": 6265,
+      "n_pos": 329,
+      "n_neg": 5936,
+      "pos_rate": 0.0525,
+      "n_pos_families": 1,
+      "n_neg_families": 224,
+      "top_pos_families": {
+        "virlock": 329
+      }
+    },
+    {
+      "fold": 2,
+      "n_val": 5997,
+      "n_pos": 62,
+      "n_neg": 5935,
+      "pos_rate": 0.0103,
+      "n_pos_families": 12,
+      "n_neg_families": 227,
+      "top_pos_families": {
+        "lockbit": 37,
+        "phobos": 7,
+        "cryptolocker": 5,
+        "babuk": 3,
+        "cerber": 2,
+        "dcryptor": 2,
+        "ransomware": 1,
+        "lockcrypt": 1
+      }
+    },
+    {
+      "fold": 3,
+      "n_val": 5997,
+      "n_pos": 62,
+      "n_neg": 5935,
+      "pos_rate": 0.0103,
+      "n_pos_families": 12,
+      "n_neg_families": 230,
+      "top_pos_families": {
+        "wannacry": 26,
+        "petya": 15,
+        "matrix": 7,
+        "teslacrypt": 3,
+        "crysis": 2,
+        "spora": 2,
+        "hive": 2,
+        "locky": 1
+      }
+    },
+    {
+      "fold": 4,
+      "n_val": 5996,
+      "n_pos": 61,
+      "n_neg": 5935,
+      "pos_rate": 0.0102,
+      "n_pos_families": 12,
+      "n_neg_families": 230,
+      "top_pos_families": {
+        "stopcrypt": 23,
+        "gandcrab": 21,
+        "avaddon": 3,
+        "satan": 3,
+        "mallox": 3,
+        "shade": 2,
+        "cryptowall": 1,
+        "badrabbit": 1
+      }
+    }
+  ]
+}
