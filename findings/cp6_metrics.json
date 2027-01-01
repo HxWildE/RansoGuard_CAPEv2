@@ -1,0 +1,673 @@
+{
+  "device": "cuda:0",
+  "gpu_name": "NVIDIA GeForce RTX 2050",
+  "elapsed_s": 4105.29,
+  "n_categories": 17,
+  "max_dt_clip_s": 3600.0,
+  "cp5_api_only_pooled": {
+    "accuracy": 0.9515733751592981,
+    "recall": 0.38120950323974084,
+    "precision": 0.2797147385103011,
+    "f1": 0.3226691042047532,
+    "pr_auc": 0.3553889951575506,
+    "roc_auc": 0.9252642798988184,
+    "fpr_at_95_recall": 0.3732857094719817
+  },
+  "cp5_xgb_pooled": {
+    "accuracy": 0.41646243832304025,
+    "recall": 0.6166306695464363,
+    "precision": 0.031592342591568,
+    "f1": 0.06010526315789474,
+    "pr_auc": 0.028942612934782824,
+    "roc_auc": 0.4912150445425699,
+    "fpr_at_95_recall": 1.0
+  },
+  "cp6_rich_bigru_pooled_05": {
+    "accuracy": 0.9435349475541613,
+    "recall": 0.38228941684665224,
+    "precision": 0.23443708609271524,
+    "f1": 0.29064039408866993,
+    "pr_auc": 0.24944360658235298,
+    "roc_auc": 0.9001169794208356,
+    "fpr_at_95_recall": 0.5556828520403005
+  },
+  "cp6_rich_bigru_folds": [
+    {
+      "accuracy": 0.9499054820415879,
+      "recall": 0.6383495145631068,
+      "precision": 0.6087962962962963,
+      "f1": 0.6232227488151659,
+      "pr_auc": 0.6431728584226757,
+      "roc_auc": 0.9776462689398895,
+      "fpr_at_95_recall": 0.05643530997304582
+    },
+    {
+      "accuracy": 0.9393455706304868,
+      "recall": 0.0060790273556231,
+      "precision": 0.03636363636363636,
+      "f1": 0.010416666666666666,
+      "pr_auc": 0.4751557808067597,
+      "roc_auc": 0.9541743132419566,
+      "fpr_at_95_recall": 0.3045822102425876
+    },
+    {
+      "accuracy": 0.952309488077372,
+      "recall": 0.45161290322580644,
+      "precision": 0.1,
+      "f1": 0.16374269005847952,
+      "pr_auc": 0.09567190671851178,
+      "roc_auc": 0.869527407125581,
+      "fpr_at_95_recall": 0.40842459983150803
+    },
+    {
+      "accuracy": 0.9461397365349341,
+      "recall": 0.3225806451612903,
+      "precision": 0.0664451827242525,
+      "f1": 0.11019283746556474,
+      "pr_auc": 0.19115567212669263,
+      "roc_auc": 0.7291328097399246,
+      "fpr_at_95_recall": 0.6871103622577928
+    },
+    {
+      "accuracy": 0.9297865243495663,
+      "recall": 0.6721311475409836,
+      "precision": 0.09276018099547512,
+      "f1": 0.16302186878727634,
+      "pr_auc": 0.1733551710739868,
+      "roc_auc": 0.9185617412681094,
+      "fpr_at_95_recall": 0.3775905644481887
+    }
+  ],
+  "cp6_rich_bigru_summary": {
+    "accuracy": {
+      "mean": 0.9434973603267893,
+      "std": 0.00909566039804516
+    },
+    "recall": {
+      "mean": 0.41815064756936204,
+      "std": 0.270670465460602
+    },
+    "precision": {
+      "mean": 0.18087305927593206,
+      "std": 0.24051992644065534
+    },
+    "f1": {
+      "mean": 0.21411936235863066,
+      "std": 0.23707058789527152
+    },
+    "pr_auc": {
+      "mean": 0.3157022778297254,
+      "std": 0.23283595124612189
+    },
+    "roc_auc": {
+      "mean": 0.8898085080630922,
+      "std": 0.0986321202991071
+    },
+    "fpr_at_95_recall": {
+      "mean": 0.36682860935062456,
+      "std": 0.22618856173959834
+    }
+  },
+  "perf_mean": {
+    "best_epoch": 2.2,
+    "epochs_run": 6.2,
+    "mean_epoch_s": 123.85634661665911,
+    "peak_alloc_mb": 511.49345703125,
+    "peak_reserved_mb": 1580.8
+  },
+  "max_peak_alloc_mb": 522.5302734375,
+  "max_peak_reserved_mb": 1828.0,
+  "robustness_inject_10pct": {
+    "clean": {
+      "accuracy": {
+        "mean": 0.9434973603267893,
+        "std": 0.00909566039804516
+      },
+      "recall": {
+        "mean": 0.41815064756936204,
+        "std": 0.270670465460602
+      },
+      "precision": {
+        "mean": 0.18087305927593206,
+        "std": 0.24051992644065534
+      },
+      "f1": {
+        "mean": 0.21411936235863066,
+        "std": 0.23707058789527152
+      },
+      "pr_auc": {
+        "mean": 0.3157022778297254,
+        "std": 0.23283595124612189
+      },
+      "roc_auc": {
+        "mean": 0.8898085080630922,
+        "std": 0.0986321202991071
+      },
+      "fpr_at_95_recall": {
+        "mean": 0.36682860935062456,
+        "std": 0.22618856173959834
+      }
+    },
+    "inject_10pct": {
+      "accuracy": {
+        "mean": 0.9440809344785419,
+        "std": 0.00946888650649218
+      },
+      "recall": {
+        "mean": 0.41627538765140626,
+        "std": 0.2655429886294951
+      },
+      "precision": {
+        "mean": 0.17973340240148575,
+        "std": 0.23380833069500984
+      },
+      "f1": {
+        "mean": 0.21538021246895428,
+        "std": 0.234938915397905
+      },
+      "pr_auc": {
+        "mean": 0.3105387424143913,
+        "std": 0.23272452223281725
+      },
+      "roc_auc": {
+        "mean": 0.8894112293969458,
+        "std": 0.0975968419324574
+      },
+      "fpr_at_95_recall": {
+        "mean": 0.36430213771382247,
+        "std": 0.23039254315215701
+      }
+    }
+  },
+  "calibration_platt": {
+    "mean_weight_rnn": 0.6599999999999999,
+    "fold_params": [
+      {
+        "fold": 0,
+        "weight_rnn": 1.0,
+        "thr_rnn_cal": 0.03,
+        "thr_blend": 0.03
+      },
+      {
+        "fold": 1,
+        "weight_rnn": 1.0,
+        "thr_rnn_cal": 0.06,
+        "thr_blend": 0.06
+      },
+      {
+        "fold": 2,
+        "weight_rnn": 0.5,
+        "thr_rnn_cal": 0.09,
+        "thr_blend": 0.06
+      },
+      {
+        "fold": 3,
+        "weight_rnn": 0.55,
+        "thr_rnn_cal": 0.1,
+        "thr_blend": 0.06
+      },
+      {
+        "fold": 4,
+        "weight_rnn": 0.25,
+        "thr_rnn_cal": 0.05,
+        "thr_blend": 0.04
+      }
+    ],
+    "rnn_cal_tuned": {
+      "accuracy": 0.9154984805411234,
+      "recall": 0.6047516198704104,
+      "precision": 0.2014388489208633,
+      "f1": 0.3022126281705343,
+      "pr_auc": 0.16763831722747535,
+      "roc_auc": 0.8587416271853087,
+      "fpr_at_95_recall": 0.5956127640934057
+    },
+    "blend_tuned": {
+      "accuracy": 0.9164134235205699,
+      "recall": 0.6058315334773218,
+      "precision": 0.2037037037037037,
+      "f1": 0.3048913043478261,
+      "pr_auc": 0.18864930555005277,
+      "roc_auc": 0.813122236671853,
+      "fpr_at_95_recall": 0.8073255382956498
+    },
+    "blend_05": {
+      "accuracy": 0.9695127928634447,
+      "recall": 0.0,
+      "precision": 0.0,
+      "f1": 0.0,
+      "pr_auc": 0.18864930555005277,
+      "roc_auc": 0.813122236671853,
+      "fpr_at_95_recall": 0.8073255382956498
+    }
+  },
+  "calibration_isotonic": {
+    "mean_weight_rnn": 1.0,
+    "fold_params": [
+      {
+        "fold": 0,
+        "weight_rnn": 1.0,
+        "thr_rnn_cal": 0.08,
+        "thr_blend": 0.08
+      },
+      {
+        "fold": 1,
+        "weight_rnn": 1.0,
+        "thr_rnn_cal": 0.16,
+        "thr_blend": 0.16
+      },
+      {
+        "fold": 2,
+        "weight_rnn": 1.0,
+        "thr_rnn_cal": 0.18,
+        "thr_blend": 0.18
+      },
+      {
+        "fold": 3,
+        "weight_rnn": 1.0,
+        "thr_rnn_cal": 0.21,
+        "thr_blend": 0.21
+      },
+      {
+        "fold": 4,
+        "weight_rnn": 1.0,
+        "thr_rnn_cal": 0.21,
+        "thr_blend": 0.21
+      }
+    ],
+    "rnn_cal_tuned": {
+      "accuracy": 0.914452831421756,
+      "recall": 0.6090712742980562,
+      "precision": 0.2,
+      "f1": 0.3011211959423385,
+      "pr_auc": 0.14539501412955233,
+      "roc_auc": 0.8367215348317169,
+      "fpr_at_95_recall": 0.746436634430704
+    },
+    "blend_tuned": {
+      "accuracy": 0.914452831421756,
+      "recall": 0.6090712742980562,
+      "precision": 0.2,
+      "f1": 0.3011211959423385,
+      "pr_auc": 0.14539501412955233,
+      "roc_auc": 0.8367215348317169,
+      "fpr_at_95_recall": 0.746436634430704
+    },
+    "blend_05": {
+      "accuracy": 0.9685324968140379,
+      "recall": 0.02159827213822894,
+      "precision": 0.2597402597402597,
+      "f1": 0.03988035892323031,
+      "pr_auc": 0.14539501412955233,
+      "roc_auc": 0.8367215348317169,
+      "fpr_at_95_recall": 0.746436634430704
+    }
+  },
+  "best_calibration_method": "platt",
+  "error_analysis_raw_05": {
+    "top_ransomware_recall": [
+      {
+        "family": "stop",
+        "n": 412,
+        "detected": 263,
+        "missed": 149,
+        "recall": 0.6383
+      },
+      {
+        "family": "virlock",
+        "n": 329,
+        "detected": 2,
+        "missed": 327,
+        "recall": 0.0061
+      },
+      {
+        "family": "lockbit",
+        "n": 37,
+        "detected": 24,
+        "missed": 13,
+        "recall": 0.6486
+      },
+      {
+        "family": "wannacry",
+        "n": 26,
+        "detected": 11,
+        "missed": 15,
+        "recall": 0.4231
+      },
+      {
+        "family": "stopcrypt",
+        "n": 23,
+        "detected": 19,
+        "missed": 4,
+        "recall": 0.8261
+      },
+      {
+        "family": "gandcrab",
+        "n": 21,
+        "detected": 20,
+        "missed": 1,
+        "recall": 0.9524
+      },
+      {
+        "family": "petya",
+        "n": 15,
+        "detected": 2,
+        "missed": 13,
+        "recall": 0.1333
+      },
+      {
+        "family": "matrix",
+        "n": 7,
+        "detected": 3,
+        "missed": 4,
+        "recall": 0.4286
+      },
+      {
+        "family": "phobos",
+        "n": 7,
+        "detected": 4,
+        "missed": 3,
+        "recall": 0.5714
+      },
+      {
+        "family": "cryptolocker",
+        "n": 5,
+        "detected": 0,
+        "missed": 5,
+        "recall": 0.0
+      },
+      {
+        "family": "avaddon",
+        "n": 3,
+        "detected": 1,
+        "missed": 2,
+        "recall": 0.3333
+      },
+      {
+        "family": "babuk",
+        "n": 3,
+        "detected": 0,
+        "missed": 3,
+        "recall": 0.0
+      },
+      {
+        "family": "mallox",
+        "n": 3,
+        "detected": 0,
+        "missed": 3,
+        "recall": 0.0
+      },
+      {
+        "family": "satan",
+        "n": 3,
+        "detected": 1,
+        "missed": 2,
+        "recall": 0.3333
+      },
+      {
+        "family": "teslacrypt",
+        "n": 3,
+        "detected": 0,
+        "missed": 3,
+        "recall": 0.0
+      }
+    ],
+    "top_false_positive_families": [
+      {
+        "family": "dofoil",
+        "n": 254,
+        "false_alarms": 162,
+        "fpr": 0.6378
+      },
+      {
+        "family": "mokes",
+        "n": 252,
+        "false_alarms": 160,
+        "fpr": 0.6349
+      },
+      {
+        "family": "zard",
+        "n": 172,
+        "false_alarms": 122,
+        "fpr": 0.7093
+      },
+      {
+        "family": "daws",
+        "n": 103,
+        "false_alarms": 44,
+        "fpr": 0.4272
+      },
+      {
+        "family": "windigo",
+        "n": 59,
+        "false_alarms": 44,
+        "fpr": 0.7458
+      },
+      {
+        "family": "stealerc",
+        "n": 123,
+        "false_alarms": 24,
+        "fpr": 0.1951
+      },
+      {
+        "family": "cosmu",
+        "n": 900,
+        "false_alarms": 21,
+        "fpr": 0.0233
+      },
+      {
+        "family": "disabler",
+        "n": 799,
+        "false_alarms": 21,
+        "fpr": 0.0263
+      },
+      {
+        "family": "blihan",
+        "n": 261,
+        "false_alarms": 20,
+        "fpr": 0.0766
+      },
+      {
+        "family": "redline",
+        "n": 4457,
+        "false_alarms": 20,
+        "fpr": 0.0045
+      },
+      {
+        "family": "avemaria",
+        "n": 28,
+        "false_alarms": 19,
+        "fpr": 0.6786
+      },
+      {
+        "family": "gamarue",
+        "n": 546,
+        "false_alarms": 18,
+        "fpr": 0.033
+      }
+    ]
+  },
+  "error_analysis_calibrated_blend": {
+    "top_ransomware_recall": [
+      {
+        "family": "stop",
+        "n": 412,
+        "detected": 386,
+        "missed": 26,
+        "recall": 0.9369
+      },
+      {
+        "family": "virlock",
+        "n": 329,
+        "detected": 72,
+        "missed": 257,
+        "recall": 0.2188
+      },
+      {
+        "family": "lockbit",
+        "n": 37,
+        "detected": 27,
+        "missed": 10,
+        "recall": 0.7297
+      },
+      {
+        "family": "wannacry",
+        "n": 26,
+        "detected": 13,
+        "missed": 13,
+        "recall": 0.5
+      },
+      {
+        "family": "stopcrypt",
+        "n": 23,
+        "detected": 20,
+        "missed": 3,
+        "recall": 0.8696
+      },
+      {
+        "family": "gandcrab",
+        "n": 21,
+        "detected": 21,
+        "missed": 0,
+        "recall": 1.0
+      },
+      {
+        "family": "petya",
+        "n": 15,
+        "detected": 2,
+        "missed": 13,
+        "recall": 0.1333
+      },
+      {
+        "family": "matrix",
+        "n": 7,
+        "detected": 6,
+        "missed": 1,
+        "recall": 0.8571
+      },
+      {
+        "family": "phobos",
+        "n": 7,
+        "detected": 6,
+        "missed": 1,
+        "recall": 0.8571
+      },
+      {
+        "family": "cryptolocker",
+        "n": 5,
+        "detected": 0,
+        "missed": 5,
+        "recall": 0.0
+      },
+      {
+        "family": "avaddon",
+        "n": 3,
+        "detected": 2,
+        "missed": 1,
+        "recall": 0.6667
+      },
+      {
+        "family": "babuk",
+        "n": 3,
+        "detected": 0,
+        "missed": 3,
+        "recall": 0.0
+      },
+      {
+        "family": "mallox",
+        "n": 3,
+        "detected": 2,
+        "missed": 1,
+        "recall": 0.6667
+      },
+      {
+        "family": "satan",
+        "n": 3,
+        "detected": 1,
+        "missed": 2,
+        "recall": 0.3333
+      },
+      {
+        "family": "teslacrypt",
+        "n": 3,
+        "detected": 0,
+        "missed": 3,
+        "recall": 0.0
+      }
+    ],
+    "top_false_positive_families": [
+      {
+        "family": "dofoil",
+        "n": 254,
+        "false_alarms": 178,
+        "fpr": 0.7008
+      },
+      {
+        "family": "mokes",
+        "n": 252,
+        "false_alarms": 161,
+        "fpr": 0.6389
+      },
+      {
+        "family": "zard",
+        "n": 172,
+        "false_alarms": 135,
+        "fpr": 0.7849
+      },
+      {
+        "family": "daws",
+        "n": 103,
+        "false_alarms": 96,
+        "fpr": 0.932
+      },
+      {
+        "family": "redline",
+        "n": 4457,
+        "false_alarms": 89,
+        "fpr": 0.02
+      },
+      {
+        "family": "amadey",
+        "n": 770,
+        "false_alarms": 47,
+        "fpr": 0.061
+      },
+      {
+        "family": "blihan",
+        "n": 261,
+        "false_alarms": 47,
+        "fpr": 0.1801
+      },
+      {
+        "family": "windigo",
+        "n": 59,
+        "false_alarms": 44,
+        "fpr": 0.7458
+      },
+      {
+        "family": "cosmu",
+        "n": 900,
+        "false_alarms": 29,
+        "fpr": 0.0322
+      },
+      {
+        "family": "tofsee",
+        "n": 118,
+        "false_alarms": 26,
+        "fpr": 0.2203
+      },
+      {
+        "family": "stealerc",
+        "n": 123,
+        "false_alarms": 24,
+        "fpr": 0.1951
+      },
+      {
+        "family": "bladabindi",
+        "n": 219,
+        "false_alarms": 23,
+        "fpr": 0.105
+      }
+    ]
+  }
+}
