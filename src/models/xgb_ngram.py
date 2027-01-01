@@ -27,11 +27,23 @@ class XGBNgramBaseline:
     subsample: float = 0.8
     colsample_bytree: float = 0.8
     tree_method: str = "hist"
+    device: str = "auto"
+    n_jobs: int = 4
     seed: int = 42
 
     vectorizer_: TfidfVectorizer | None = field(default=None, init=False)
     model_: XGBClassifier | None = field(default=None, init=False)
     is_fitted_: bool = field(default=False, init=False)
+
+    def _resolve_xgb_device(self) -> str:
+        if self.device != "auto":
+            return self.device
+        try:
+            import torch
+
+            return "cuda" if torch.cuda.is_available() else "cpu"
+        except Exception:
+            return "cpu"
 
     def fit(
         self,
@@ -55,6 +67,7 @@ class XGBNgramBaseline:
             min_df=self.min_df,
             sublinear_tf=True,
             norm="l2",
+            dtype=np.float32,
         )
         X_train = self.vectorizer_.fit_transform(train_seqs)
 
@@ -66,10 +79,11 @@ class XGBNgramBaseline:
             subsample=self.subsample,
             colsample_bytree=self.colsample_bytree,
             tree_method=self.tree_method,
+            device=self._resolve_xgb_device(),
             scale_pos_weight=scale_pos_weight,
             eval_metric="logloss",
             random_state=self.seed,
-            n_jobs=-1,
+            n_jobs=self.n_jobs,
         )
         self.model_.fit(X_train, y)
         self.is_fitted_ = True

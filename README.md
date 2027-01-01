@@ -19,7 +19,7 @@ Early (pre-attack) ransomware detection system modeled on **RansoGuard** (Cen et
 | CP 2 | Dedup-Seq Sensitivity | MalBehavD-V1 (`1,593` uniq) | Stratified 5-Fold | BiGRU / XGB N-gram | `0.9253` / `0.9403` | `0.8417` / `0.8670` | `0.9028` / `0.9278` | `0.8701` / `0.8962` | `0.9457` / `0.9554` | `0.3005` / `0.2244` | Done |
 | CP 3 | Prefix Sweep & Robustness | MalBehavD-V1 (`2,543`) | Prefix `L=20..150` | BiGRU / XGB N-gram | `L=20`: `0.8891` / `0.8423` | `0.8232` / `0.8524` | — | `0.8802` / `0.8437` | — | `0.2892` / `0.4061` | Done |
 | CP 4 | WinMET Pre-Attack Audit | WinMET-Lite (`30,603` rows) | Family-Disjoint 5-Fold | Slicing & Splits | — | — | — | — | — | — | Done |
-| CP 5 | Zero-Day Benchmarks | WinMET-Lite | GroupKFold | BiGRU / XGB N-gram | — | — | — | — | — | — | Pending |
+| CP 5 | Zero-Day Benchmarks | WinMET-Lite (`30,603`, `3.03%` pos) | Family-Disjoint 5-Fold | BiGRU / XGB N-gram | `0.9516` / `0.4165` | `0.3812` / `0.6166` | `0.2797` / `0.0316` | `0.3227` / `0.0601` | **`0.3554`** / `0.0289` | `0.3733` / `1.0000` | Done |
 | CP 6 | Time/Cat Fusion & Ensemble | WinMET-Lite | GroupKFold | BiGRU+Time+Cat + XGB | — | — | — | — | — | — | Pending |
 
 *Reference paper target (Cen et al., 2025): ~94.26% Accuracy / ~96.18% Recall.*
@@ -59,6 +59,8 @@ pytest -v
 - Prototype Benchmarks (CP 2): [findings/cp2_prototype_benchmarks.md](findings/cp2_prototype_benchmarks.md)
 - Prefix Sweep & Robustness (CP 3): [findings/cp3_prefix_sweep_and_robustness.md](findings/cp3_prefix_sweep_and_robustness.md)
 - WinMET Audit & Zero-Day Splits (CP 4): [findings/cp4_winmet_audit_and_slicing.md](findings/cp4_winmet_audit_and_slicing.md)
+- WinMET Zero-Day Benchmarks (CP 5): [findings/cp5_winmet_zeroday_benchmarks.md](findings/cp5_winmet_zeroday_benchmarks.md)
+- Optional Kaggle T4 GPU Notebook (CP 5): [kaggle_etl/WinMET_CP5_T4_Training.ipynb](kaggle_etl/WinMET_CP5_T4_Training.ipynb)
 
 ## Citations & License
 - RansoGuard methodology inspired by Cen et al., *Computers & Security* (2025).
